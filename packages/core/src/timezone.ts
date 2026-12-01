@@ -151,6 +151,15 @@ export function todayYmdInTz(tz: string): string {
   return formatInTimeZone(new Date(), safeTz(tz), 'yyyy-MM-dd')
 }
 
+/** Календарный сезон по местной дате. */
+export function getSeasonInTz(tz: string): 'winter' | 'spring' | 'summer' | 'autumn' {
+  const month = todayYmdInTz(tz).slice(5, 7)
+  if (month === '12' || month <= '02') return 'winter'
+  if (month <= '05') return 'spring'
+  if (month <= '08') return 'summer'
+  return 'autumn'
+}
+
 // ---------------------------------------------------------------------------
 // Date-only хелперы (колонки хранятся строками `YYYY-MM-DD`).
 // ---------------------------------------------------------------------------

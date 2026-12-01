@@ -2,6 +2,7 @@
 
 import { useSidebar } from '@repo/ui/components/sidebar'
 import { useEffect, useState } from 'react'
+import styles from './seasonal-decoration.module.css'
 
 const VIEW_BOX = '55 25 405 460'
 
@@ -17,7 +18,7 @@ type Leaf = {
 }
 
 /**
- * Осенняя листва — фоновый слой строки школы в сайдбаре (сентябрь).
+ * Осенняя листва — фоновый слой строки школы в сайдбаре.
  *
  * Живёт отдельным файлом не ради переиспользования, а ради веса: обвод листа —
  * 7.5 КБ данных, и в компоненте навигации они забивали всё остальное. Пропсов
@@ -58,7 +59,7 @@ export function AutumnLeaves() {
         <svg
           key={i}
           viewBox={VIEW_BOX}
-          className="animate-leaf-fall absolute top-0"
+          className={styles.autumnLeaf}
           style={{
             left: leaf.left,
             width: leaf.size,

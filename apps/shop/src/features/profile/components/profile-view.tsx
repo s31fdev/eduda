@@ -1,4 +1,3 @@
-import { cn } from '@/src/lib/utils'
 import { formatDateOnly } from '@repo/core/timezone'
 import { StudentStatus } from '@repo/db/enums'
 import { Badge } from '@repo/ui/components/badge'
@@ -34,24 +33,16 @@ interface ProfileViewProps {
     email: string | null
   }[]
   coins: number
-  knowledgeDay: boolean
 }
 
-export function ProfileView({ student, groups, parents, coins, knowledgeDay }: ProfileViewProps) {
+export function ProfileView({ student, groups, parents, coins }: ProfileViewProps) {
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">
           {student.firstName} {student.lastName}
         </h1>
-        <p
-          className={cn(
-            'text-sm',
-            knowledgeDay ? 'text-amber-700 dark:text-amber-200' : 'text-muted-foreground',
-          )}
-        >
-          {knowledgeDay ? 'С Днём знаний!' : 'Личный кабинет'}
-        </p>
+        <p className="text-muted-foreground text-sm">Личный кабинет</p>
       </div>
 
       <div className="grid grid-cols-2 gap-3">

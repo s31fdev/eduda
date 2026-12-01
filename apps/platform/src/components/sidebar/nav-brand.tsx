@@ -1,5 +1,6 @@
 'use client'
 
+import { getSeasonInTz } from '@repo/core/timezone'
 import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/components/avatar'
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@repo/ui/components/sidebar'
 import { Skeleton } from '@repo/ui/components/skeleton'
@@ -7,7 +8,7 @@ import { useSessionQuery } from '@/src/features/users/me/queries'
 import type { OrganizationRole } from '@/src/lib/auth/server'
 import { isFeatureDisabled } from '@/src/lib/features/registry'
 import { DEFAULT_TZ, formatTimeZoneLabel } from '@/src/lib/timezone'
-import { cn, isKnowledgeDay, isSeptember } from '@/src/lib/utils'
+import { cn } from '@/src/lib/utils'
 import {
   BookOpen,
   Bot,
@@ -35,6 +36,9 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@repo/ui/components/dropdown-menu'
+import { SpringSprigs, WinterSnowfall } from './seasonal-decoration'
+import styles from './seasonal-decoration.module.css'
+import { SummerSun } from './summer-sun'
 
 type OrgMenuItem = {
   title: string
@@ -132,10 +136,7 @@ function NavBrandSkeleton() {
   )
 }
 
-/**
- * Sidebar header brand block: organization avatar + name.
- * Non-interactive label (visual identity of the current school/org).
- */
+/** Название школы, часовой пояс и меню для сотрудников. */
 export default function NavBrand() {
   const { data: session, isLoading } = useSessionQuery()
 
@@ -144,10 +145,7 @@ export default function NavBrand() {
   const orgName = session?.organization?.name ?? ''
   const tz = session?.organization?.timezone ?? DEFAULT_TZ
   const tzLabel = formatTimeZoneLabel(tz)
-  // Весь сентябрь строка школы подсвечена осенним градиентом, а 1 сентября
-  // часовой пояс под названием ещё и уступает место поздравлению.
-  const september = isSeptember(tz)
-  const knowledgeDay = isKnowledgeDay(tz)
+  const season = getSeasonInTz(tz)
   const role = (session?.memberRole ?? undefined) as OrganizationRole | undefined
   const disabledFeatures = (session?.disabledFeatures as string[] | undefined) ?? []
   const orgItems = role
@@ -158,44 +156,38 @@ export default function NavBrand() {
       )
     : []
 
+  const brandProps = {
+    size: 'lg' as const,
+    tooltip: orgName,
+    'data-season': season,
+    className: cn(
+      'data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground',
+      styles.surface,
+    ),
+  }
+  const brand = (
+    <>
+      <Avatar>
+        <AvatarImage alt={orgName} />
+        <AvatarFallback className={cn(styles.avatar, 'text-white')}>{orgName?.[0]}</AvatarFallback>
+      </Avatar>
+
+      <div className="grid flex-1 text-left text-sm leading-tight">
+        <span className="truncate font-medium">{orgName}</span>
+        <span className="text-muted-foreground truncate text-xs">{tzLabel}</span>
+      </div>
+      {season === 'autumn' && <AutumnLeaves />}
+      {season === 'winter' && <WinterSnowfall />}
+      {season === 'spring' && <SpringSprigs />}
+      {season === 'summer' && <SummerSun />}
+    </>
+  )
+
   if (orgItems.length === 0) {
     return (
       <SidebarMenu>
         <SidebarMenuItem>
-          <SidebarMenuButton
-            size="lg"
-            tooltip={orgName}
-            className={cn(
-              'data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground',
-              september &&
-                'animate-gradient-drift relative isolate bg-linear-to-r from-amber-400/25 to-orange-500/15 bg-size-[200%_100%]',
-            )}
-          >
-            <Avatar>
-              <AvatarImage alt={orgName} />
-              <AvatarFallback
-                className={cn(
-                  september &&
-                    'animate-gradient-drift bg-linear-to-r from-amber-500 to-orange-600 bg-size-[200%_100%] text-white',
-                )}
-              >
-                {orgName?.[0]}
-              </AvatarFallback>
-            </Avatar>
-
-            <div className="grid flex-1 text-left text-sm leading-tight">
-              <span className="truncate font-medium">{orgName}</span>
-              <span
-                className={cn(
-                  'truncate text-xs',
-                  knowledgeDay ? 'text-amber-700 dark:text-amber-300' : 'text-muted-foreground',
-                )}
-              >
-                {knowledgeDay ? 'С Днём знаний!' : tzLabel}
-              </span>
-            </div>
-            {september && <AutumnLeaves />}
-          </SidebarMenuButton>
+          <SidebarMenuButton {...brandProps}>{brand}</SidebarMenuButton>
         </SidebarMenuItem>
       </SidebarMenu>
     )
@@ -205,43 +197,8 @@ export default function NavBrand() {
     <SidebarMenu>
       <SidebarMenuItem>
         <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <SidebarMenuButton
-                size="lg"
-                tooltip={orgName}
-                className={cn(
-                  'data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground',
-                  september &&
-                    'animate-gradient-drift relative isolate bg-linear-to-r from-amber-400/25 to-orange-500/15 bg-size-[200%_100%]',
-                )}
-              />
-            }
-          >
-            <Avatar>
-              <AvatarImage alt={orgName} />
-              <AvatarFallback
-                className={cn(
-                  september &&
-                    'animate-gradient-drift bg-linear-to-r from-amber-500 to-orange-600 bg-size-[200%_100%] text-white',
-                )}
-              >
-                {orgName?.[0]}
-              </AvatarFallback>
-            </Avatar>
-
-            <div className="grid flex-1 text-left text-sm leading-tight">
-              <span className="truncate font-medium">{orgName}</span>
-              <span
-                className={cn(
-                  'truncate text-xs',
-                  knowledgeDay ? 'text-amber-700 dark:text-amber-300' : 'text-muted-foreground',
-                )}
-              >
-                {knowledgeDay ? 'С Днём знаний!' : tzLabel}
-              </span>
-            </div>
-            {september && <AutumnLeaves />}
+          <DropdownMenuTrigger render={<SidebarMenuButton {...brandProps} />}>
+            {brand}
             <ChevronsUpDown />
           </DropdownMenuTrigger>
           <DropdownMenuContent side="top" align="start" className="min-w-56">

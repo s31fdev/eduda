@@ -1,0 +1,243 @@
+.surface {
+  position: relative;
+  isolation: isolate;
+  background-image: linear-gradient(
+    to right in oklab,
+    color-mix(in oklab, var(--season-start) 25%, transparent),
+    color-mix(in oklab, var(--season-end) 15%, transparent)
+  );
+}
+
+.surface[data-season='autumn'] {
+  --season-start: oklch(82.8% 0.189 84.429);
+  --season-end: oklch(70.5% 0.213 47.604);
+  --avatar-start: oklch(76.9% 0.188 70.08);
+  --avatar-end: oklch(64.6% 0.222 41.116);
+}
+
+.surface[data-season='winter'] {
+  --season-start: oklch(74.6% 0.16 232.661);
+  --season-end: oklch(62.3% 0.214 259.815);
+  --avatar-start: #3674b5;
+  --avatar-end: #2b5b95;
+}
+
+.surface[data-season='spring'] {
+  --season-start: #a0bc6c;
+  --season-end: #527b46;
+  --avatar-start: #527c43;
+  --avatar-end: #386945;
+}
+
+.surface[data-season='summer'] {
+  --season-start: #f5d477;
+  --season-end: #f5ba53;
+  --avatar-start: #a86d23;
+  --avatar-end: #8d5c31;
+}
+
+.avatar {
+  background-image: linear-gradient(to right in oklab, var(--avatar-start), var(--avatar-end));
+}
+
+.surface,
+.avatar {
+  background-size: 200% 100%;
+  animation: gradient-drift 8s ease-in-out infinite alternate;
+}
+
+@keyframes gradient-drift {
+  from {
+    background-position: 0% 50%;
+  }
+  to {
+    background-position: 100% 50%;
+  }
+}
+
+.effect {
+  position: absolute;
+  inset: 0;
+  z-index: -10;
+  pointer-events: none;
+  user-select: none;
+}
+
+.autumnLeaf,
+.snowflake {
+  position: absolute;
+  top: 0;
+}
+
+.autumnLeaf {
+  animation: leaf-fall 39s linear infinite;
+}
+
+@keyframes leaf-fall {
+  0% {
+    translate: 0 -70px;
+    rotate: -15deg;
+  }
+  50% {
+    translate: 8px 0;
+    rotate: 15deg;
+  }
+  100% {
+    translate: 0 70px;
+    rotate: -15deg;
+  }
+}
+
+.snowfall {
+  color: #4a93ca;
+  opacity: 0.82;
+}
+
+:global(.dark) .snowfall {
+  color: #cbecff;
+}
+
+.snowflake {
+  font-family: 'Segoe UI Symbol', sans-serif;
+  line-height: 1;
+  animation: snowfall 24s linear infinite;
+}
+
+@keyframes snowfall {
+  from {
+    transform: translate(-5px, -24px) rotate(0deg);
+  }
+  to {
+    transform: translate(8px, 56px) rotate(65deg);
+  }
+}
+
+.springSprigs {
+  --stem: #628144;
+  --leaf-light: #a0bc6c;
+  --leaf-dark: #527b46;
+}
+
+:global(.dark) .springSprigs {
+  --stem: #b6d48f;
+  --leaf-light: #b1cd78;
+  --leaf-dark: #6b9659;
+}
+
+.sprig {
+  position: absolute;
+  right: 12px;
+  bottom: -13px;
+  width: 33px;
+  height: 66px;
+  transform-origin: 50% 100%;
+  transform: rotate(-37deg);
+  opacity: 0.5;
+  animation: sprig-sway 7.4s -1.2s ease-in-out infinite;
+}
+
+.sprig + .sprig {
+  right: 3px;
+  bottom: -18px;
+  transform: rotate(12deg) scale(0.8);
+  opacity: 0.34;
+  animation-duration: 9s;
+  animation-delay: -3.2s;
+}
+
+.sprig::before {
+  content: '';
+  position: absolute;
+  inset: 3px auto 0 50%;
+  width: 1.2px;
+  border-radius: 50%;
+  background: var(--stem);
+}
+
+.sprigLeaf {
+  position: absolute;
+  left: 50%;
+  border-radius: 95% 0 90% 0;
+  background: linear-gradient(164deg, var(--leaf-light), var(--leaf-dark));
+  transform-origin: 0 100%;
+  transform: rotate(-28deg);
+}
+
+.sprigLeaf:nth-child(odd) {
+  transform: scaleX(-1) rotate(-22deg);
+}
+
+@keyframes sprig-sway {
+  0%,
+  100% {
+    rotate: -3deg;
+  }
+  38% {
+    rotate: 6deg;
+  }
+  73% {
+    rotate: -1deg;
+  }
+}
+
+.surface .summerSun {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: -10;
+  width: 90px;
+  height: 90px;
+  transform: translate(42%, -42%);
+  opacity: 0.82;
+  pointer-events: none;
+}
+
+.solarMotion {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+}
+
+.solarCorona {
+  animation: solar-glow 5.6s ease-in-out infinite;
+}
+
+.solarRaysOuter {
+  animation: solar-rays 5.6s ease-in-out infinite;
+}
+
+.solarRaysInner {
+  animation: solar-rays 5.6s -2.8s ease-in-out infinite;
+}
+
+@keyframes solar-glow {
+  0%,
+  100% {
+    opacity: 0.63;
+    transform: scale(0.94);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.07);
+  }
+}
+
+@keyframes solar-rays {
+  0%,
+  100% {
+    transform: rotate(-2.2deg) scale(0.94);
+  }
+  50% {
+    transform: rotate(2.2deg) scale(1.07);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .surface,
+  .avatar,
+  .autumnLeaf,
+  .snowflake,
+  .sprig,
+  .solarMotion {
+    animation-play-state: paused;
+  }
+}
