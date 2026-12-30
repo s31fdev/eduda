@@ -90,7 +90,9 @@ export function LessonLine({
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-base font-medium">{title}</span>
         {sub && (
-          <span className={cn('text-muted-foreground text-sm leading-snug', subClassName)}>
+          <span
+            className={cn('text-muted-foreground text-sm leading-snug wrap-anywhere', subClassName)}
+          >
             {sub}
           </span>
         )}

@@ -75,7 +75,7 @@ export default function FinancesSection({ token }: { token: string }) {
                 <LessonLine
                   date={lesson.date}
                   title={`${weekday(lesson.date)}, ${lesson.time}`}
-                  sub={`${lesson.groupName} · ${unpaidReason(lesson)}`}
+                  sub={`${lesson.groupName} · ${lesson.location} · ${unpaidReason(lesson)}`}
                 />
               </li>
             ))}

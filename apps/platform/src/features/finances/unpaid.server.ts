@@ -18,6 +18,7 @@ export type UnpaidLesson = {
   time: string
   groupId: number
   groupName: string
+  location: string
   status: AttendanceStatus
   isWarned: boolean | null
   /** Строка-отработка: её пропуск платный так же, как пропуск без предупреждения. */
@@ -51,6 +52,7 @@ export async function getUnpaidLessonsOfStudent(
             select: {
               id: true,
               name: true,
+              location: { select: { name: true } },
               course: { select: { name: true } },
               schedules: { select: { dayOfWeek: true, time: true } },
             },
@@ -67,6 +69,7 @@ export async function getUnpaidLessonsOfStudent(
     time: r.lesson.time,
     groupId: r.lesson.group.id,
     groupName: getGroupName(r.lesson.group),
+    location: r.lesson.group.location.name,
     status: r.status,
     isWarned: r.isWarned,
     isMakeup: r.makeupForAttendanceId !== null,

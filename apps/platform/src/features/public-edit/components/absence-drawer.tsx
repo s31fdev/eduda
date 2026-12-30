@@ -21,6 +21,7 @@ import {
   ChevronRight,
   Clock,
   Loader,
+  MapPin,
   RotateCcw,
   TriangleAlert,
   Users,
@@ -303,11 +304,11 @@ function DoneStep({
                     {makeup.state === 'cancelled' ? 'Отработка отменена' : 'Отработка'}:{' '}
                     {weekday(makeup.date).toLowerCase()}, {formatDate(makeup.date)}, {makeup.time}
                   </span>
+                  <LessonLocation name={makeup.location} />
                   <span className="text-muted-foreground text-sm">
-                    {/* Отмена урока отработку не снимает, а другую дату кабинет не запишет. */}
                     {makeup.state === 'cancelled'
                       ? 'Занятие отменила школа — свяжитесь с ней, чтобы выбрать другую дату'
-                      : `${makeup.group} · ${makeup.location}`}
+                      : makeup.group}
                   </span>
                 </span>
               </div>
@@ -442,7 +443,7 @@ function MakeupStep({
                     aria-checked={on}
                     onClick={() => setSelectedId(option.id)}
                     className={cn(
-                      'flex w-full cursor-pointer items-center gap-3.5 rounded-2xl border text-left transition-colors',
+                      'grid w-full cursor-pointer grid-cols-[auto_1fr] items-center gap-x-3.5 gap-y-1 rounded-2xl border text-left transition-colors sm:flex',
                       on
                         ? 'border-primary bg-primary/5 border-2 px-3.75 py-3.25'
                         : 'bg-card px-4 py-3.5',
@@ -455,10 +456,11 @@ function MakeupStep({
                         on ? 'border-primary bg-background border-[6px]' : 'border-2',
                       )}
                     />
-                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span className="flex min-w-0 flex-1 flex-col gap-0.5 wrap-anywhere">
                       <span className="text-base font-semibold">
                         {weekday(option.date)}, {formatDate(option.date)} · {option.time}
                       </span>
+                      <LessonLocation name={option.group.location.name} />
                       {/* Курс — всегда: по преподавателю подходят и группы другого курса. */}
                       <span className="text-muted-foreground text-sm leading-snug">
                         {[option.group.course.name, option.group.name, ...option.teachers]
@@ -468,7 +470,7 @@ function MakeupStep({
                     </span>
                     <span
                       className={cn(
-                        'inline-flex shrink-0 items-center gap-1 text-sm font-medium',
+                        'col-start-2 inline-flex shrink-0 items-center gap-1 text-sm font-medium',
                         option.freeSeats <= 1 ? 'text-warning' : 'text-muted-foreground',
                       )}
                     >
@@ -495,6 +497,11 @@ function MakeupStep({
 
       {!empty && (
         <DrawerFooter className="pt-4">
+          {selected && (
+            <p className="text-center text-sm font-medium wrap-anywhere">
+              {selected.time} · {selected.group.location.name}
+            </p>
+          )}
           <Button
             className={bigButton}
             disabled={selected == null || createMakeup.isPending}
@@ -519,6 +526,15 @@ function MakeupStep({
 }
 
 // ─── Общее ──────────────────────────────────────────────────────────
+
+function LessonLocation({ name }: { name: string }) {
+  return (
+    <span className="text-foreground flex items-start gap-1.5 text-sm font-medium wrap-anywhere">
+      <MapPin className="mt-0.5 size-4 shrink-0" />
+      {name}
+    </span>
+  )
+}
 
 function LessonCard({ lesson }: { lesson: CabinetLesson }) {
   return (

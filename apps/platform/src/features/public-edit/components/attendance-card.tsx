@@ -124,6 +124,7 @@ export function AttendanceCard({
                   aria-label={[
                     `${formatDate(lesson.date)} — ${chip.label}`,
                     ...marks.map((kind) => CHIPS[kind].label),
+                    lesson.location,
                   ]
                     .join(', ')
                     .toLowerCase()}
@@ -254,9 +255,7 @@ function LessonDetails({
           Преподаватель ещё не отметил занятие.
         </p>
       )}
-      {/* Плашки зеркальные: у пропуска — его отработка, у отработки — её пропуск.
-          Одна строка, только день того урока (решение 29.10.2026): группа,
-          названная по расписанию, повторяла бы день и время. */}
+      {/* У пропуска отдельно указываем место отработки: школа может выбрать другой филиал. */}
       {lesson.makeupFor && <Event title={`Взамен пропуска ${when(lesson.makeupFor.date)}`} />}
       {/* Отмена урока отработку не снимает, а другую дату кабинет не запишет, поэтому у
           отменённой — только совет связаться со школой. */}
@@ -264,12 +263,12 @@ function LessonDetails({
         <Event
           title={
             makeup.state === 'present'
-              ? `Отработали ${when(makeup.date)}`
+              ? `Отработали ${when(makeup.date)} · ${makeup.location}`
               : makeup.state === 'absent'
-                ? `Отработку пропустили ${when(makeup.date)}`
+                ? `Отработку пропустили ${when(makeup.date)} · ${makeup.location}`
                 : makeup.state === 'cancelled'
-                  ? `Отработка ${when(makeup.date)}, отменена — свяжитесь со школой`
-                  : `Отработка ${when(makeup.date)}, ${makeup.time}`
+                  ? `Отработка ${when(makeup.date)} (${makeup.location}) отменена — свяжитесь со школой`
+                  : `Отработка ${when(makeup.date)}, ${makeup.time} · ${makeup.location}`
           }
         />
       )}

@@ -11,6 +11,7 @@
 import assert from 'node:assert/strict'
 import {
   absenceDeadline,
+  cabinetLessons,
   parentAbsenceBlocker,
   splitByNow,
   type BlockableAttendance,
@@ -359,5 +360,43 @@ assert.equal(
   'время не разобрать — впереди до конца дня',
 )
 assert.equal(isAhead(lessonAt(TOMORROW, '00:15'), at('23:59')), true, 'завтрашнее')
+
+// Сотрудник записал ребёнка в другом филиале. Группы отработки в записях ребёнка нет.
+const group = { name: null, course: { name: 'Робототехника' }, schedules: [] }
+const lesson = { time: '18:00', duration: 60, teachers: [], status: 'ACTIVE' as const }
+const attendance = { comment: '', isTrial: false, walletId: null, parentMarkedAt: null }
+const makeupAttendance = {
+  ...attendance,
+  id: 11,
+  status: 'UNSPECIFIED' as const,
+  isWarned: null,
+  makeupForAttendanceId: 10,
+  lesson: { ...lesson, id: 2, date: TOMORROW, group: { ...group, location: { name: 'Ленина' } } },
+}
+const absence = {
+  ...attendance,
+  id: 10,
+  status: 'ABSENT' as const,
+  isWarned: true,
+  makeupForAttendanceId: null,
+  makeupAttendance,
+}
+const schedule = cabinetLessons([
+  {
+    status: 'ACTIVE',
+    statusChangedAt: PAST,
+    walletId: null,
+    group: {
+      ...group,
+      id: 1,
+      location: { name: 'Московский' },
+      lessons: [{ ...lesson, id: 1, date: RECENT, attendance: [absence] }],
+    },
+  },
+])
+const { ahead, past } = splitByNow(schedule, NOW)
+assert.equal(ahead[0]?.location, 'Ленина')
+assert.equal(past[0]?.makeup?.location, 'Ленина')
+assert.equal(ahead[0]?.makeupFor?.location, 'Московский')
 
 console.log('check-parent-absence: OK')

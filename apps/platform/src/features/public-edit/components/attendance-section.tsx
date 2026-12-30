@@ -318,15 +318,19 @@ function monthSummary(lessons: CabinetLesson[]) {
 
 /** Вторая строка будущего занятия: где оно, а у пропусков — что будет с деньгами. */
 function aheadSub(lesson: CabinetLesson, canMakeup: boolean) {
-  if (lesson.state === 'cancelled') return 'Занятие отменено школой'
+  if (lesson.state === 'cancelled') return `Занятие отменено школой · ${lesson.location}`
   if (lesson.state === 'warned') {
     if (lesson.makeup) {
       const cancelled = lesson.makeup.state === 'cancelled' ? ' отменена' : ''
-      return `Не спишется · отработка ${formatDate(lesson.makeup.date)}${cancelled}`
+      return `Не спишется · отработка ${formatDate(lesson.makeup.date)}${cancelled} · ${lesson.makeup.location}`
     }
-    return canMakeup ? 'Не спишется · можно отработать' : 'Не спишется'
+    return [lesson.location, 'Не спишется', canMakeup && 'можно отработать']
+      .filter(Boolean)
+      .join(' · ')
   }
-  if (lesson.makeupFor) return `Взамен ${formatDate(lesson.makeupFor.date)} · ${lesson.group}`
+  if (lesson.makeupFor) {
+    return `${lesson.location} · ${lesson.group} · Взамен ${formatDate(lesson.makeupFor.date)}`
+  }
   return `${lesson.course} · ${lesson.location}`
 }
 
@@ -343,18 +347,26 @@ function pastSub(lesson: CabinetLesson, canMakeup: boolean) {
         ? `отработка ${formatDate(makeup.date)} отменена`
         : `отработка ${formatDate(makeup.date)}`)
 
-  if (lesson.state === 'cancelled') return 'Занятие отменено школой'
-  if (lesson.state === 'pending') return 'Преподаватель ещё не отметил'
+  if (lesson.state === 'cancelled') return `Занятие отменено школой · ${lesson.location}`
+  if (lesson.state === 'pending') return `${lesson.location} · Преподаватель ещё не отметил`
   if (lesson.makeupFor) {
-    return [`Отработка за ${formatDate(lesson.makeupFor.date)}`, said].filter(Boolean).join(' · ')
+    return [lesson.location, `Отработка за ${formatDate(lesson.makeupFor.date)}`, said]
+      .filter(Boolean)
+      .join(' · ')
   }
   if (lesson.state === 'warned') {
-    return ['Не списано', makeupNote ?? (canMakeup && 'можно отработать')]
+    return [
+      'Не списано',
+      makeupNote ?? (canMakeup && 'можно отработать'),
+      makeup?.location ?? lesson.location,
+    ]
       .filter(Boolean)
       .join(' · ')
   }
   if (lesson.state === 'absent' && (makeupNote || canMakeup)) {
-    return [said, makeupNote ?? 'можно отработать'].filter(Boolean).join(' · ')
+    return [said, makeupNote ?? 'можно отработать', makeup?.location ?? lesson.location]
+      .filter(Boolean)
+      .join(' · ')
   }
-  return said ?? lesson.group
+  return `${lesson.location} · ${said ?? lesson.group}`
 }
