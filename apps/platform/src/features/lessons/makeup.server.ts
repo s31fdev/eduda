@@ -32,14 +32,15 @@ export type MakeupRuleSource = {
  * менеджер записывает отработку задним числом, если ребёнок уже сходил.
  */
 export type MakeupScope = {
-  sameLocation: boolean
+  forParent: boolean
   dates?: { gt: string; lte: string }
 }
 
-const PLATFORM: MakeupScope = { sameLocation: false }
+const PLATFORM: MakeupScope = { forParent: false }
 
 /**
- * В кабинете подходит урок группы того же курса или группы, у
+ * В кабинете группа назначения должна разрешать родительскую запись.
+ * Подходит урок группы того же курса или группы, у
  * которой есть общий преподаватель с группой пропуска. По преподавателю подходят
  * и группы другого курса — это решение школы (27.10.2026).
  *
@@ -61,7 +62,8 @@ export function makeupTargetWhere(
     ...(scope.dates && { date: scope.dates }),
     group: {
       status: 'ACTIVE',
-      ...(scope.sameLocation && {
+      ...(scope.forParent && {
+        allowParentMakeup: true,
         locationId: source.locationId,
         OR: [
           { courseId: source.courseId },
@@ -139,8 +141,8 @@ async function assertTargetTx(
   })
   if (fits === 0) {
     throw new ConflictError(
-      args.scope?.sameLocation
-        ? 'Этот урок не подходит для отработки: нужна группа того же курса или того же преподавателя в том же филиале'
+      args.scope?.forParent
+        ? 'Этот урок не подходит для отработки из личного кабинета. Выберите другое занятие или свяжитесь со школой.'
         : 'Этот урок не подходит для отработки: выберите активный урок активной группы',
     )
   }

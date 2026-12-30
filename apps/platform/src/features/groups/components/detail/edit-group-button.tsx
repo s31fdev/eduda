@@ -5,6 +5,7 @@ import { NumberInput } from '@repo/ui/components/number-input'
 import { Button } from '@repo/ui/components/button'
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogFooter,
   DialogHeader,
@@ -31,6 +32,7 @@ import { useGroupUpdateMutation } from '../../queries'
 import type { UpdateGroupSchemaType } from '../../schemas'
 import { UpdateGroupSchema } from '../../schemas'
 import type { GroupDetailFull } from '../../types'
+import { ParentMakeupSwitch } from '../parent-makeup-switch'
 
 interface EditGroupDialogProps {
   group: GroupDetailFull
@@ -42,7 +44,7 @@ export default function EditGroupDialog({ group, isOpen, onClose }: EditGroupDia
   const updateMutation = useGroupUpdateMutation()
   const form = useForm<UpdateGroupSchemaType>({
     resolver: zodResolver(UpdateGroupSchema),
-    defaultValues: {
+    values: {
       id: group.id,
       name: group.name ?? '',
       courseId: group.courseId,
@@ -50,6 +52,7 @@ export default function EditGroupDialog({ group, isOpen, onClose }: EditGroupDia
       url: group.url ?? '',
       groupTypeId: group.groupTypeId ?? undefined,
       maxStudents: group.maxStudents ?? undefined,
+      allowParentMakeup: group.allowParentMakeup,
     },
   })
 
@@ -58,16 +61,22 @@ export default function EditGroupDialog({ group, isOpen, onClose }: EditGroupDia
   }
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent>
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) {
+          form.reset()
+          onClose()
+        }
+      }}
+    >
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Редактировать группу</DialogTitle>
         </DialogHeader>
         <EditGroupForm form={form} onSubmit={handleSubmit} />
         <DialogFooter>
-          <Button variant="secondary" onClick={onClose}>
-            Отмена
-          </Button>
+          <DialogClose render={<Button variant="secondary" />}>Отмена</DialogClose>
           <Button form="edit-group-form" type="submit" disabled={updateMutation.isPending}>
             Сохранить
           </Button>
@@ -241,6 +250,13 @@ function EditGroupForm({ form, onSubmit }: EditGroupFormProps) {
               </FieldContent>
               <Input id="form-rhf-url" type="url" {...field} value={field.value ?? ''} />
             </Field>
+          )}
+        />
+        <Controller
+          name="allowParentMakeup"
+          control={form.control}
+          render={({ field }) => (
+            <ParentMakeupSwitch checked={field.value ?? true} onCheckedChange={field.onChange} />
           )}
         />
       </FieldGroup>

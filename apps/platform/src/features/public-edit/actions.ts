@@ -665,7 +665,7 @@ async function resolveMakeupSource(
       locationId: group.locationId,
     },
     scope: {
-      sameLocation: true,
+      forParent: true,
       dates: { gt: today, lte: addDaysYmd(today, MAKEUP_HORIZON_DAYS) },
     },
   } satisfies { truant: boolean; rule: MakeupRuleSource; scope: MakeupScope }

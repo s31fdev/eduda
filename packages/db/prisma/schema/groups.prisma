@@ -3,6 +3,8 @@ model Group {
     name           String?
     startDate      String
     maxStudents    Int
+    /// Родители могут выбирать занятия этой группы для отработки в кабинете.
+    allowParentMakeup Boolean @default(true)
     url            String?
     status     GroupStatus   @default(ACTIVE)
     statusChangedAt     String?

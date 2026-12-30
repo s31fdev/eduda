@@ -103,7 +103,7 @@ export const getMakeupOptions = permissionAction(MANAGE_ATTENDANCE_PERMISSION)
       sourceAttendanceId: parsedInput.attendanceId,
     })
     return await prisma.lesson.findMany({
-      where: { ...makeupTargetWhere(rule, { sameLocation: false }), date: parsedInput.date },
+      where: { ...makeupTargetWhere(rule, { forParent: false }), date: parsedInput.date },
       select: {
         id: true,
         time: true,

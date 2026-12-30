@@ -12,8 +12,8 @@
 import './load-env'
 
 import assert from 'node:assert/strict'
-import { type Prisma, prisma } from '@repo/db'
-import { AttendanceStatus, WalletEntryKind } from '@repo/db/enums'
+import { prisma } from '@repo/db'
+import { AttendanceStatus } from '@repo/db/enums'
 import {
   activatePackageTx,
   settleUnpaidAttendancesTx,
@@ -28,7 +28,9 @@ import {
 import {
   cancelMakeupTx,
   createMakeupTx,
+  findMakeupSourceTx,
   type MakeupScope,
+  makeupTargetWhere,
   rescheduleMakeupTx,
 } from '../src/features/lessons/makeup.server'
 import { ConflictError, NotFoundError } from '../src/lib/error'
@@ -156,10 +158,10 @@ async function main() {
         }
 
         /** Урок без строки ученика — туда записывают на отработку. */
-        const lessonIn = async (groupId: number) =>
+        const lessonIn = async (groupId: number, date = nextDate()) =>
           (
             await tx.lesson.create({
-              data: { organizationId, groupId, date: nextDate(), time: '10:00' },
+              data: { organizationId, groupId, date, time: '10:00' },
               select: { id: true },
             })
           ).id
@@ -891,18 +893,102 @@ async function main() {
               scope,
             })
 
-          await bookFor(await lessonIn(colleague), { sameLocation: true })
+          await bookFor(await lessonIn(colleague), { forParent: true })
           ok('по общему преподавателю подходит и группа другого курса')
 
           const unrelated = await lessonIn(stranger)
-          await assert.rejects(bookFor(unrelated, { sameLocation: true }), refused(/не подходит/))
+          await assert.rejects(bookFor(unrelated, { forParent: true }), refused(/не подходит/))
           await bookFor(unrelated)
           ok('другой курс без общего преподавателя: родителю отказ, менеджеру можно')
 
           const far = await lessonIn(faraway)
-          await assert.rejects(bookFor(far, { sameLocation: true }), refused(/не подходит/))
+          await assert.rejects(bookFor(far, { forParent: true }), refused(/не подходит/))
           await bookFor(far)
           ok('другой филиал: родителю отказ, менеджеру можно')
+
+          const cabinet = {
+            forParent: true,
+            dates: { gt: '2027-01-01', lte: '2027-03-02' },
+          }
+          const { rule } = await findMakeupSourceTx(tx, args)
+          const listed = async (id: number, scope: MakeupScope) =>
+            (await tx.lesson.count({ where: { id, ...makeupTargetWhere(rule, scope) } })) === 1
+          const archivedGroup = await groupWith('Архив', course.id, location.id)
+          const archived = await lessonIn(archivedGroup, '2027-01-05')
+          await tx.group.update({ where: { id: archivedGroup }, data: { status: 'ARCHIVED' } })
+          for (const scope of [cabinet, { forParent: false }]) {
+            assert.equal(await listed(archived, scope), false)
+            await assert.rejects(bookFor(archived, scope), refused(/не подходит/))
+          }
+          ok('архивная группа закрыта и родителю, и менеджеру')
+
+          // Запрещаем принимать отработки в группе пропуска. Её ученикам
+          // по-прежнему можно отрабатывать в других группах.
+          await tx.group.update({ where: { id: groupOne.id }, data: { allowParentMakeup: false } })
+          for (const date of ['2027-01-01', '2027-03-03']) {
+            const outside = await lessonIn(groupTwo.id, date)
+            assert.equal(await listed(outside, cabinet), false)
+            await assert.rejects(bookFor(outside, cabinet), refused(/не подходит/))
+            await bookFor(outside)
+          }
+          for (const date of ['2027-01-02', '2027-03-02']) {
+            const inside = await lessonIn(groupTwo.id, date)
+            assert.equal(await listed(inside, cabinet), true)
+            await bookFor(inside, cabinet)
+          }
+          ok('кабинет предлагает и принимает даты с завтрашнего дня по 60-й включительно')
+
+          await assert.rejects(bookFor(foreign.id, cabinet), refused(/Урок не найден/))
+          await assert.rejects(bookFor(cancelled, cabinet), refused(/отменён/))
+          await assert.rejects(bookFor(full, cabinet), refused(/нет свободных мест/))
+          await assert.rejects(bookFor(ownLesson, cabinet), refused(/уже записан/))
+          ok(
+            'подстановка номера урока в кабинете не обходит проверки школы, отмены, мест и повтора',
+          )
+
+          // Тип и название сами по себе ничего не запрещают. Меняем настройку
+          // между показом списка и отправкой уже выбранного номера урока.
+          const individual = await tx.groupType.create({
+            data: { organizationId, name: 'Индив.', rateId: rate.id },
+          })
+          for (const name of ['Онлайн', 'Индивидуально']) {
+            const group = await tx.group.create({
+              data: {
+                organizationId,
+                name,
+                courseId: course.id,
+                locationId: location.id,
+                groupTypeId: name === 'Онлайн' ? null : individual.id,
+                maxStudents: 10,
+                startDate: '2027-01-01',
+              },
+            })
+            const target = await lessonIn(group.id, '2027-01-15')
+            assert.equal(group.allowParentMakeup, true)
+            assert.equal(await listed(target, cabinet), true)
+            await tx.group.update({ where: { id: group.id }, data: { allowParentMakeup: false } })
+            assert.equal(await listed(target, cabinet), false)
+            await assert.rejects(bookFor(target, cabinet), refused(/не подходит/))
+            assert.equal(await listed(target, { forParent: false }), true)
+            const manual = await bookFor(target)
+            assert.equal(manual.lessonId, target)
+            const another = await lessonIn(group.id, '2027-01-16')
+            const move = {
+              organizationId,
+              actorUserId: null,
+              sourceAttendanceId: manual.makeupForAttendanceId!,
+              targetLessonId: another,
+            }
+            await assert.rejects(
+              rescheduleMakeupTx(tx, { ...move, scope: cabinet }),
+              refused(/не подходит/),
+            )
+            assert.equal((await rescheduleMakeupTx(tx, move)).lessonId, another)
+            await tx.group.update({ where: { id: group.id }, data: { allowParentMakeup: true } })
+            await bookFor(target, cabinet)
+            ok(`${name}: отключение закрывает запись только родителю, включение возвращает её`)
+          }
+          await tx.group.update({ where: { id: groupOne.id }, data: { allowParentMakeup: true } })
         }
 
         console.log('\nОтработка из кабинета')
@@ -920,7 +1006,7 @@ async function main() {
             sourceAttendanceId: missed,
             targetLessonId: await lessonIn(groupTwo.id),
             actorUserId: null,
-            scope: { sameLocation: true },
+            scope: { forParent: true },
             creditBalance: true,
             parentMarkedAt: new Date(),
           })
@@ -953,7 +1039,7 @@ async function main() {
             sourceAttendanceId: missed,
             targetLessonId: await lessonIn(groupTwo.id),
             actorUserId: null,
-            scope: { sameLocation: true },
+            scope: { forParent: true },
             creditBalance: false,
             parentMarkedAt: new Date(),
           })

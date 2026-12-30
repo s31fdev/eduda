@@ -54,6 +54,7 @@ import { useRouter } from 'next/navigation'
 import { useMemo, useState } from 'react'
 import { useGroupCreateMutation } from '../queries'
 import { CreateGroupSchema, type CreateGroupSchemaType } from '../schemas'
+import { ParentMakeupSwitch } from './parent-makeup-switch'
 
 const WEEKDAYS = [
   { dayOfWeek: 1, label: 'Пн', fullLabel: 'Понедельник' },
@@ -143,6 +144,7 @@ export default function CreateGroupForm() {
       teachers: [],
       lessonCount: undefined,
       maxStudents: 10,
+      allowParentMakeup: true,
       schedule: [],
       students: [],
     },
@@ -468,6 +470,17 @@ export default function CreateGroupForm() {
                       <FieldDescription>Ссылка на онлайн-встречу или чат группы.</FieldDescription>
                       {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
                     </Field>
+                  )}
+                />
+                <Controller
+                  control={form.control}
+                  name="allowParentMakeup"
+                  render={({ field }) => (
+                    <ParentMakeupSwitch
+                      checked={field.value ?? true}
+                      onCheckedChange={field.onChange}
+                      disabled={isPending}
+                    />
                   )}
                 />
               </FieldGroup>

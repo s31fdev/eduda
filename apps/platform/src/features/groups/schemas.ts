@@ -34,6 +34,7 @@ export const GroupBaseSchema = z.object({
   courseId: z.int('Выберите курс').positive('Выберите курс'),
   locationId: z.int('Выберите локацию').positive('Выберите локацию'),
   groupTypeId: z.number({ error: 'Выберите тип группы' }).int().positive(),
+  allowParentMakeup: z.boolean().optional(),
   maxStudents: z
     .number('Введите максимальное количество учеников')
     .int()

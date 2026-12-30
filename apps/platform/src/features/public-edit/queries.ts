@@ -58,6 +58,10 @@ export const useMakeupOptionsQuery = (
 ) => {
   return useQuery({
     queryKey: publicEditKeys.makeupOptions(token, studentId ?? 0, attendanceId ?? 0),
+    // Пока окно было закрыто, школа могла запретить запись в группу.
+    // При повторном открытии не показываем варианты из предыдущего запроса.
+    gcTime: 0,
+    staleTime: 0,
     queryFn: async () =>
       (await unwrapAction(
         getPublicMakeupOptions({ token, studentId: studentId!, attendanceId: attendanceId! }),
@@ -194,13 +198,6 @@ export const useCreatePublicMakeupMutation = () => {
   return useMutation({
     mutationFn: (values: CreatePublicMakeupSchemaType) => unwrapAction(createPublicMakeup(values)),
     onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: publicEditKeys.makeupOptions(
-          variables.token,
-          variables.studentId,
-          variables.attendanceId,
-        ),
-      })
       // За прогул урок вернулся на баланс — карточка оплаты должна это показать.
       queryClient.invalidateQueries({
         queryKey: publicEditKeys.finances(variables.token, variables.studentId),
@@ -209,8 +206,13 @@ export const useCreatePublicMakeupMutation = () => {
         queryKey: publicEditKeys.groups(variables.token, variables.studentId),
       })
     },
-    onError: (error) =>
-      toast.error(errorText(error, 'Не удалось записать на отработку. Попробуйте ещё раз.')),
+    onError: (error, { token, studentId, attendanceId }) => {
+      toast.error(errorText(error, 'Не удалось записать на отработку. Попробуйте ещё раз.'))
+      // Пока родитель выбирал, школа могла закрыть запись или закончились места.
+      return queryClient.invalidateQueries({
+        queryKey: publicEditKeys.makeupOptions(token, studentId, attendanceId),
+      })
+    },
   })
 }
 

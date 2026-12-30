@@ -1,0 +1,1 @@
+ALTER TABLE "Group" ADD COLUMN "allowParentMakeup" BOOLEAN NOT NULL DEFAULT true;
